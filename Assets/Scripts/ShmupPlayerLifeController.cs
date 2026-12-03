@@ -24,7 +24,7 @@ public class ShmupPlayerLifeController : MonoBehaviour
     [SerializeField]
     private ShmupGameOverSequence gameOverSequence;
 
-    private PlayerStats playerStats
+    private PlayerStats playerStats;
     private SpriteRenderer playerSprite;
     private ShmupPlayerMovement playerMovement;
     private ShmupPlayerShooting playerShooting;
