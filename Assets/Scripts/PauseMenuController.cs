@@ -1,0 +1,324 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
+using TMPro;
+
+[DefaultExecutionOrder(-100)]
+public class PauseMenuController : MonoBehaviour
+{
+    [Header("Pause Window")]
+    [SerializeField] private GameObject pauseMenu;
+    [SerializeField] private RectTransform pauseWindow;
+    [SerializeField] private Button restartButton;
+
+    [Header("Information Panels")]
+    [SerializeField] private GameObject tipsPanel;
+    [SerializeField] private GameObject optionsPanel;
+    [SerializeField] private GameObject confirmationPanel;
+
+    [Header("Tip UI")]
+    [SerializeField] private TMP_Text tipHeading;
+    [SerializeField] private TMP_Text tipDescription;
+
+    [Header("Confirmation UI")]
+    [SerializeField] private TMP_Text confirmationHeading;
+    [SerializeField] private TMP_Text confirmationDescription;
+
+    [Header("Shoot 'em Up")]
+    [SerializeField] private RansomWareChallengeUI challengeUI;
+    [SerializeField] private ShmupPlayerLifeController playerLife;
+
+    [Header("Audio")]
+    [SerializeField] private bool pauseAudio = true;
+
+    public bool IsPaused { get; private set; }
+
+    private float previousTimeScale = 1f;
+    private bool previousAudioPause;
+
+    private enum MenuPage { Tips, Options, Confirmation }
+    private enum PendingAction { None, Restart, LogOff, Quit }
+
+    private MenuPage currentPage = MenuPage.Tips;
+    private PendingAction pendingAction = PendingAction.None;
+
+    private readonly string[] tipHeadings =
+    {
+        "Did you know...",
+        "Helpful Tip",
+        "Don't have time for this?",
+        "Controls",
+        "System Information"
+    };
+
+    private readonly string[] tipDescriptions =
+    {
+        "Hold Shift to activate Focus Mode and move with greater precision.",
+        "Your character's actual hitbox is smaller than her sprite. Focus on protecting it.",
+        "Just give Team 23 like 2 bitcoin instead.",
+        "Use WASD or the arrow keys to move, and Space to shoot.",
+        "The current process has been suspended. Resume when you are ready."
+    };
+
+    private int currentTipIndex = -1;
+
+    private void Start()
+    {
+        //dont reeze the game if required if any ui elements are missing
+        if (pauseMenu == null || pauseWindow == null ||
+            restartButton == null || tipsPanel == null ||
+            optionsPanel == null || confirmationPanel == null ||
+            tipHeading == null || tipDescription == null ||
+            confirmationHeading == null || confirmationDescription == null)
+        {
+            Debug.LogError("PauseMenuController: Assign all pause menu UI references.", this);
+            if (pauseMenu != null)
+                pauseMenu.SetActive(false);
+            enabled = false;
+            return;
+        }
+
+        pauseMenu.SetActive(false);
+        ShowPanel(MenuPage.Tips);
+    }
+
+    private void Update()
+    {
+        //pause menu is available only during shmup
+        if(challengeUI == null || !challengeUI.IsGameplayActive)
+        {
+            if (IsPaused)
+            {
+                ResumeGame();
+            }
+
+            return;
+        }
+
+        if(!Input.GetKeyDown(KeyCode.Escape))
+        {
+            return;           
+        }
+
+        if(!IsPaused)
+        {
+            return;
+        }
+        else if (currentPage != MenuPage.Tips)
+        {
+            ShowTips();
+        }
+        else
+        {
+            ResumeGame();
+        }
+            
+    }
+
+    public void PauseGame()
+    {
+        if (!isActiveAndEnabled || IsPaused ||
+            challengeUI == null || !challengeUI.IsGameplayActive)
+        {
+            return;
+        }
+            
+
+        previousTimeScale = Time.timeScale;
+        previousAudioPause = AudioListener.pause;
+        IsPaused = true;
+
+        Time.timeScale = 0f;
+        if (pauseAudio)
+        {    
+            AudioListener.pause = true;
+        }
+        pauseWindow.anchoredPosition = Vector2.zero;
+        restartButton.interactable = CanRestart();
+        NextTip();
+        ShowTips();
+        pauseMenu.SetActive(true);
+        ClearSelectedObject();
+    }
+
+    public void ResumeGame()
+    {
+        if (!IsPaused)
+        {
+            return;
+        }
+
+        IsPaused = false;
+        pendingAction = PendingAction.None;
+        pauseMenu.SetActive(false);
+        RestoreTimeAndAudio();
+        ClearSelectedObject();
+    }
+
+    private void ShowPanel(MenuPage page)
+    {
+        currentPage = page;
+        tipsPanel.SetActive(page == MenuPage.Tips);
+        optionsPanel.SetActive(page == MenuPage.Options);
+        confirmationPanel.SetActive(page == MenuPage.Confirmation);
+    }
+
+    public void ShowTips()
+    {
+        pendingAction = PendingAction.None;
+        ShowPanel(MenuPage.Tips);
+        ClearSelectedObject();
+    }
+
+    public void ShowOptions()
+    {
+        if (!IsPaused)
+            return;
+
+        pendingAction = PendingAction.None;
+        ShowPanel(MenuPage.Options);
+        ClearSelectedObject();
+    }
+
+    public void NextTip()
+    {
+        currentTipIndex = (currentTipIndex + 1) % tipDescriptions.Length;
+        tipHeading.text = tipHeadings[currentTipIndex];
+        tipDescription.text = tipDescriptions[currentTipIndex];
+    }
+
+    public void RequestRestart()
+    {
+        if (!IsPaused || !CanRestart())
+            return;
+
+        ShowConfirmation(PendingAction.Restart,
+            "Restart Challenge?",
+            "Are you sure you want to restart?\n\n" +
+            "The challenge will restart from Wave 1. Progress from this attempt will be lost.");
+    }
+
+    public void RequestLogOff()
+    {
+        if (!IsPaused)
+            return;
+
+        ShowConfirmation(PendingAction.LogOff,
+            "Log Off?",
+            "Are you sure you want to log off?\n\n" +
+            "You will return to the login screen. Any unsaved progress will be lost.");
+    }
+
+    public void RequestQuit()
+    {
+        if (!IsPaused)
+        {
+            return;
+        }
+
+        ShowConfirmation(PendingAction.Quit,
+            "Quit Game?",
+            "Are you sure you want to quit Rensenware?\n\n" +
+            "Any unsaved progress will be lost.");
+    }
+
+    private void ShowConfirmation(PendingAction action, string heading, string description)
+    {
+        pendingAction = action;
+        confirmationHeading.text = heading;
+        confirmationDescription.text = description;
+        ShowPanel(MenuPage.Confirmation);
+        ClearSelectedObject();
+    }
+
+    //YES AND NO BUTTONS
+    public void ConfirmAction()
+    {
+        if (!IsPaused || currentPage != MenuPage.Confirmation)
+            return;
+
+        PendingAction action = pendingAction;
+        pendingAction = PendingAction.None;
+
+        switch (action)
+        {
+            case PendingAction.Restart:
+                RestartChallenge();
+                break;
+            case PendingAction.LogOff:
+                LogOff();
+                break;
+            case PendingAction.Quit:
+                QuitGame();
+                break;
+        }
+    }
+
+    public void CancelAction()
+    {
+        if (IsPaused)
+        {
+            ShowTips();
+        }
+    }
+
+    private bool CanRestart()
+    {
+        return challengeUI != null && challengeUI.IsGameplayActive && playerLife != null && playerLife.gameObject.activeInHierarchy;
+    }
+
+    private void RestartChallenge()
+    {
+        if (!CanRestart())
+        {
+            ShowTips();
+            return;
+        }
+        playerLife.RestartChallenge();
+        ResumeGame();
+    }
+
+    private void LogOff()
+    {
+        ResumeGame();
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        SceneManager.LoadScene("TitleScreen");
+    }
+
+    private void QuitGame()
+    {
+        ResumeGame();
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        Debug.Log("Quitting Rensenware...");
+        Application.Quit();
+    }
+
+    private void ClearSelectedObject()
+    {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+    }
+
+    private void RestoreTimeAndAudio()
+    {
+        Time.timeScale = previousTimeScale;
+        if (pauseAudio)
+            AudioListener.pause = previousAudioPause;
+    }
+
+    private void OnDisable()
+    {
+        if (!IsPaused)
+            return;
+
+        IsPaused = false;
+        pendingAction = PendingAction.None;
+        RestoreTimeAndAudio();
+
+        if (pauseMenu != null)
+            pauseMenu.SetActive(false);
+    }
+}

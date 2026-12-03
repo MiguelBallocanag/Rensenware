@@ -1,21 +1,35 @@
 using UnityEngine;
-
 public class ShmupPlayerMovement : MonoBehaviour
 {
+    [Header("Movement Settings")]
+
+    // Camera defining the playable boundaries.
     [SerializeField] private Camera shmupCamera;
+
+    // Normal movement speed in Unity units per second.
     [SerializeField] private float moveSpeed = 5f;
 
+    // Marisa's main SpriteRenderer.
     private SpriteRenderer playerSprite;
-    private Animator playerAnimator;
 
+    // NEW: Component that detects Shift and
+    // provides the current movement speed multiplier.
+    private ShmupPlayerFocusMode focusMode;
+
+    // Prevent movement before gameplay begins.
     private bool movementEnabled = false;
 
     private void Awake()
     {
+        // Existing: Get Marisa's SpriteRenderer.
         playerSprite = GetComponent<SpriteRenderer>();
-        playerAnimator = GetComponent<Animator>();
+
+        // NEW: Find the focus mode component
+        // attached to PlayerPlaceholder.
+        focusMode = GetComponent<ShmupPlayerFocusMode>();
     }
 
+    // Called by the Challenge Teresa button.
     public void BeginMovement()
     {
         movementEnabled = true;
@@ -23,127 +37,148 @@ public class ShmupPlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if(!movementEnabled || shmupCamera == null)
-        {
+        // Do not process gameplay while the pause menu is open.
+        if (Time.timeScale == 0f)
             return;
-        }
 
-        //reads what key the player is pressing 
+        // Don't move until gameplay starts.
+        if (!movementEnabled || shmupCamera == null)
+            return;
+
+        // Read WASD or arrow key input.
         Vector2 input = ReadMovementInput();
 
-        if(playerAnimator != null)
+        // NEW - FOCUS MODE:
+        //
+        // Start with Marisa's normal movement speed.
+        float currentSpeed = moveSpeed;
+
+        // If the focus mode component exists,
+        // multiply movement speed by its multiplier.
+        //
+        // Normal: 5 * 1.00 = 5
+        // Focus:  5 * 0.65 = 3.25
+        if (focusMode != null)
         {
-            playerAnimator.SetInteger("HorizontalDirection", Mathf.RoundToInt(input.x));
+            currentSpeed *= focusMode.SpeedMultiplier;
         }
 
-        Vector2 nextPosition = CalculateNextPosition(transform.position, input, moveSpeed, Time.deltaTime);
+        // Calculate movement without acceleration
+        // or inertia, using our adjusted speed.
+        Vector2 nextPosition = CalculateNextPosition(
+            transform.position,
+            input,
+            currentSpeed,
+            Time.deltaTime
+        );
 
-        //quinn reccommended using render texture
-        //store a camera outside of the visibile area 
-        //point it at a game and render that onto a texture
-       
-        //referenced this discussion on how to keep the player within the boundries
-        //https://discussions.unity.com/t/keeping-the-player-within-the-boundaries-of-the-camera/537585
-        //calculate camera boundries and adjust them using the player's half-size to keep entire sprite visible
-
-        //also a video from wild cockatiel games "How to keep your player within the screen in unity"
-        //on how to prevent the sprite from moving partly outside the camera's visible area
-
-        //from unity documentation
-        //half the camera's visible height measured from the center to the top or bottom edge
+        // Determine the camera's playable boundaries.
         float halfHeight = shmupCamera.orthographicSize;
 
-        float aspect;
-        //calculate the width to height ratio
-        //if a render texture exists we use its dimensions otherwise use the camera's normal aspect ratio
-        if(shmupCamera.targetTexture != null)
-        {
-            aspect = (float)shmupCamera.targetTexture.width / shmupCamera.targetTexture.height;
-        } 
-        else
-        {
-            aspect = shmupCamera.aspect;
-        }
+        // Use the RenderTexture aspect ratio because
+        // our shmup is displayed inside a RawImage.
+        float aspect = shmupCamera.targetTexture != null
+            ? (float)shmupCamera.targetTexture.width /
+              shmupCamera.targetTexture.height
+            : shmupCamera.aspect;
 
-        //calculate half the visible horizontal width
-        //this gives the distance from the camera center to either horizontal edge
         float halfWidth = halfHeight * aspect;
 
-        //grab where the camera is positioned 
-        //x and y coords are used as the center of the visible area
-        Vector3 cameraPosition = shmupCamera.transform.position;
+        Vector3 cameraPosition =
+            shmupCamera.transform.position;
 
-        //get half the player's sprite size in world units
-        //prevents the sprite from moving partly outside the camera's visible area
-        Vector3 playerExtents;
-        if(playerSprite != null)
-        {
-            playerExtents = playerSprite.bounds.extents;
-        }
-        else
-        {
-            playerExtents = Vector3.zero;
-        }
+        // Keep Marisa's sprite inside the playfield.
+        Vector3 playerExtents = playerSprite != null
+            ? playerSprite.bounds.extents
+            : Vector3.zero;
 
-        //calculate the left and right movement boundries
-        //add player's half-width to the left boundry and subtract it from the right boundry so the sprite stays visible
-        float minX = cameraPosition.x - halfWidth + playerExtents.x;
-        float maxX = cameraPosition.x + halfWidth - playerExtents.x;
+        float minX =
+            cameraPosition.x - halfWidth + playerExtents.x;
 
-        //calculate top and bottom boundries
-        float minY = cameraPosition.y - halfHeight + playerExtents.y;
-        float maxY = cameraPosition.y + halfHeight - playerExtents.y;
+        float maxX =
+            cameraPosition.x + halfWidth - playerExtents.x;
 
-        //what actually stops the player from exceeding those boundries
-        float x = Mathf.Clamp(nextPosition.x, minX, maxX);
-        float y = Mathf.Clamp(nextPosition.y, minY, maxY);
+        float minY =
+            cameraPosition.y - halfHeight + playerExtents.y;
 
-        //update the players world position
-        transform.position = new Vector3(x,y,transform.position.z);
+        float maxY =
+            cameraPosition.y + halfHeight - playerExtents.y;
 
+        // Prevent Marisa from leaving the screen.
+        float x = Mathf.Clamp(
+            nextPosition.x,
+            minX,
+            maxX
+        );
+
+        float y = Mathf.Clamp(
+            nextPosition.y,
+            minY,
+            maxY
+        );
+
+        // Apply the final position.
+        transform.position = new Vector3(
+            x,
+            y,
+            transform.position.z
+        );
     }
-    
-    public static Vector2 CalculateNextPosition(Vector2 currentPosition, Vector2 input, float speed, float deltaTime)
+
+    // Calculates frame-independent movement.
+    //
+    // Vector2.ClampMagnitude prevents diagonal
+    // movement from being faster than straight movement.
+    public static Vector2 CalculateNextPosition(
+        Vector2 currentPosition,
+        Vector2 input,
+        float speed,
+        float deltaTime)
     {
-        //player moves faster diagonally due to having a magnitude greater than one
-        //https://discussions.unity.com/t/how-can-i-stop-the-player-movement-from-being-too-fast-while-moving-diagonally-in-my-2d-game/234929
-        Vector2 direction = Vector2.ClampMagnitude(input, 1f);
+        Vector2 direction =
+            Vector2.ClampMagnitude(input, 1f);
 
-        //from bawky's unity 2D player movement mastery
-        //calculate the movement distance 
-        //direction * speed * elapsed time
-        //mathf.max prevents negative values
-        return currentPosition + direction * Mathf.Max(0f,speed) * Mathf.Max(0f, deltaTime);
+        return currentPosition +
+               direction *
+               Mathf.Max(0f, speed) *
+               Mathf.Max(0f, deltaTime);
     }
 
+    // Reads keyboard input using Unity's
+    // built-in legacy Input Manager.
     private Vector2 ReadMovementInput()
     {
         float horizontal = 0f;
         float vertical = 0f;
 
-        if(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))
+        // Move left.
+        if (Input.GetKey(KeyCode.A) ||
+            Input.GetKey(KeyCode.LeftArrow))
         {
             horizontal -= 1f;
         }
-        if(Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow))
+
+        // Move right.
+        if (Input.GetKey(KeyCode.D) ||
+            Input.GetKey(KeyCode.RightArrow))
         {
             horizontal += 1f;
         }
 
-        if(Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow))
+        // Move up.
+        if (Input.GetKey(KeyCode.W) ||
+            Input.GetKey(KeyCode.UpArrow))
         {
             vertical += 1f;
         }
 
-        if(Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow))
+        // Move down.
+        if (Input.GetKey(KeyCode.S) ||
+            Input.GetKey(KeyCode.DownArrow))
         {
             vertical -= 1f;
         }
 
-        //(0,1) up
-        //(-1,0) left
-        //(1,1) up and right
-        //(0,0) still
-        return new Vector2(horizontal,vertical);
+        return new Vector2(horizontal, vertical);
     }
 }

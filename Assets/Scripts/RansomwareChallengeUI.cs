@@ -7,6 +7,11 @@ public class RansomWareChallengeUI : MonoBehaviour
 
     public bool HasStarted { get; private set; }
 
+    public bool IsGameplayActive =>
+        HasStarted &&
+        gameplayArea != null &&
+        gameplayArea.activeInHierarchy;
+
     private void Awake()
     {
         if(introContent != null)

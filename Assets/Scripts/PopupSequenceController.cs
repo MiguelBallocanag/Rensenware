@@ -46,7 +46,7 @@ public class PopupSequenceController : MonoBehaviour
             if(i < warningPopups.Length - 1)
             {
                 float delay = i < popUpDelays.Length ? popUpDelays[i] : .2f;
-                yield return new WaitForSecondsRealtime(Mathf.Max(0f,delay));
+                yield return new WaitForSeconds(Mathf.Max(0f,delay));
             }
         }
     }
