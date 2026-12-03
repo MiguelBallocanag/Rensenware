@@ -148,7 +148,7 @@ public class PauseMenuController : MonoBehaviour
     {
         if (!IsPaused)
         {
-            PauseGame();
+            return;
         }
 
         IsPaused = false;

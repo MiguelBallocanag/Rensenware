@@ -7462,6 +7462,15 @@ MonoBehaviour:
   - waveName: Wave 2
     spawnOrder: 03000000000000000100000002000000
     spawnInterval: 1
+  - waveName: Wave 2
+    spawnOrder: 03000000030000000300000003000000
+    spawnInterval: 1
+  - waveName: Wave 2
+    spawnOrder: 01000000020000000300000004000000
+    spawnInterval: 1
+  - waveName: Wave 2
+    spawnOrder: 00000000010000000000000001000000
+    spawnInterval: 1
 --- !u!1 &960906621 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1518135351561896893, guid: 53e983a18395f4e24837b3864418735d, type: 3}

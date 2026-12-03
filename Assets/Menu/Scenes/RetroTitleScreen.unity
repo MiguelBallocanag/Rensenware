@@ -964,8 +964,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -74.198425, y: -350.51605}
-  m_SizeDelta: {x: 401.436, y: 106.6794}
+  m_AnchoredPosition: {x: -66.702, y: -350.52}
+  m_SizeDelta: {x: 356.4681, y: 106.6794}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &401347067
 MonoBehaviour:
@@ -989,8 +989,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Rensen
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 82b36fc7a9adb412586e51db05b6ce15, type: 2}
-  m_sharedMaterial: {fileID: -7623258863090211073, guid: 82b36fc7a9adb412586e51db05b6ce15, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f93dbd03c023041478cd60c0d4a70bc6, type: 2}
+  m_sharedMaterial: {fileID: 3413093069934234876, guid: f93dbd03c023041478cd60c0d4a70bc6, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1020,7 +1020,7 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -3799,8 +3799,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 186, y: -361}
-  m_SizeDelta: {x: 168.8855, y: 106.6794}
+  m_AnchoredPosition: {x: 209.81104, y: -350.52}
+  m_SizeDelta: {x: 196.5619, y: 106.6794}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1292851538
 MonoBehaviour:
@@ -3824,8 +3824,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: OS
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 82b36fc7a9adb412586e51db05b6ce15, type: 2}
-  m_sharedMaterial: {fileID: -7623258863090211073, guid: 82b36fc7a9adb412586e51db05b6ce15, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f93dbd03c023041478cd60c0d4a70bc6, type: 2}
+  m_sharedMaterial: {fileID: 3413093069934234876, guid: f93dbd03c023041478cd60c0d4a70bc6, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -4664,7 +4664,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1768000923
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5100,7 +5100,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1863561259
 RectTransform:
   m_ObjectHideFlags: 0
