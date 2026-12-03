@@ -5244,7 +5244,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &614494801
 RectTransform:
   m_ObjectHideFlags: 0
@@ -11494,8 +11494,20 @@ PrefabInstance:
       value: 36
       objectReference: {fileID: 0}
     - target: {fileID: 242163479718860872, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 82b36fc7a9adb412586e51db05b6ce15, type: 2}
+    - target: {fileID: 242163479718860872, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
       propertyPath: m_fontSizeBase
       value: 36
+      objectReference: {fileID: 0}
+    - target: {fileID: 242163479718860872, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -7623258863090211073, guid: 82b36fc7a9adb412586e51db05b6ce15, type: 2}
+    - target: {fileID: 242163479718860872, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 440009933897630710, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
       propertyPath: m_SizeDelta.y
@@ -11535,7 +11547,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1404288072177876524, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2236974592756846692, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
       propertyPath: m_SizeDelta.x
