@@ -83,6 +83,7 @@ public class PauseMenuController : MonoBehaviour
         ShowPanel(MenuPage.Tips);
     }
 
+    
     private void Update()
     {
         //pause menu is available only during shmup
@@ -97,13 +98,13 @@ public class PauseMenuController : MonoBehaviour
         }
 
         if(!Input.GetKeyDown(KeyCode.Escape))
-        {
+        {   
             return;           
         }
 
         if(!IsPaused)
         {
-            return;
+            PauseGame();
         }
         else if (currentPage != MenuPage.Tips)
         {
@@ -113,8 +114,9 @@ public class PauseMenuController : MonoBehaviour
         {
             ResumeGame();
         }
-            
-    }
+        
+    }   
+
 
     public void PauseGame()
     {
@@ -146,7 +148,7 @@ public class PauseMenuController : MonoBehaviour
     {
         if (!IsPaused)
         {
-            return;
+            PauseGame();
         }
 
         IsPaused = false;
