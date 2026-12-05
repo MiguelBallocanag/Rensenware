@@ -22,6 +22,7 @@ public class MailAppController : MonoBehaviour
 
     //controls the popups
     [SerializeField] private PopupSequenceController popupSequenceController;
+    [SerializeField] private MusicManager musicManager;
     
     //list containing all emails in the inbox
     [SerializeField] private List<EmailData> emails = new List<EmailData>();
@@ -129,25 +130,29 @@ public class MailAppController : MonoBehaviour
     //called when player clicks link for now just displays a log warning that if successfully clicked
     public void OnEmailLinkClicked()
     {
-        if(selectedEmailIndex < 0 || selectedEmailIndex >= emails.Count)
+        if(selectedEmailIndex < 0 ||selectedEmailIndex >= emails.Count)
         {
             return;
         }
 
         EmailData email = emails[selectedEmailIndex];
 
-        if (string.IsNullOrWhiteSpace(email.linkURL))
+        if(string.IsNullOrWhiteSpace(email.linkURL))
         {
             return;
         }
 
-        if (email.isSuspicious)
+        if(email.isSuspicious)
         {
             Debug.LogWarning("clicked bad link: " + email.linkURL);
 
             if(popupSequenceController != null)
             {
                 popupSequenceController.StartPopupSequence();
+                if(musicManager != null)
+                {
+                    musicManager.PlayChallengeMusic();
+                }
             }
             else
             {
@@ -159,7 +164,4 @@ public class MailAppController : MonoBehaviour
             Debug.Log("ok link clicked: " + email.linkURL);
         }
     }
-
-
-
 }

@@ -43,6 +43,9 @@ public class ShmupPlayerLifeController : MonoBehaviour
     private float invulnerableUntil = 0f;
     private bool gameOver = false;
 
+    [Header("Music")]
+    [SerializeField] private MusicManager musicManager;
+
     private void Awake()
     {
         playerStats = GetComponent<PlayerStats>();
@@ -133,6 +136,11 @@ public class ShmupPlayerLifeController : MonoBehaviour
         gameOver = true;
 
         Debug.Log("GAME OVER");
+
+        if (musicManager != null)
+        {
+            musicManager.StopMusic();
+        }
 
         if (playerMovement != null)
         {
@@ -289,6 +297,10 @@ public class ShmupPlayerLifeController : MonoBehaviour
 
 
         Debug.Log("Rensenware: Challenge restarted.");
+        if (musicManager != null)
+        {
+            musicManager.PlayChallengeMusic();
+        }
     }
 
 

@@ -137,10 +137,9 @@ public class ShmupGameOverSequence : MonoBehaviour
     private IEnumerator PlayGameOverSequence()
     {
 
-        if (audioSource != null && errorSound != null)
-        {
-            audioSource.PlayOneShot(errorSound);
-        }
+   
+        audioSource.PlayOneShot(errorSound);
+
 
         for (int i = 0; i < flashCount; i++)
         {
@@ -196,7 +195,14 @@ public class ShmupGameOverSequence : MonoBehaviour
                 {
                     continue;
                 }
+
                 popup.SetActive(true);
+
+                //play the error sound for every popup
+                if (audioSource != null && errorSound != null)
+                {
+                    audioSource.PlayOneShot(errorSound);
+                }
 
                 yield return new WaitForSeconds(Mathf.Max(0.05f, popupInterval));
             }
@@ -205,6 +211,10 @@ public class ShmupGameOverSequence : MonoBehaviour
         if (retryPopup != null)
         {
             retryPopup.SetActive(true);
+        }
+        if(audioSource != null && errorSound != null)
+        {
+            audioSource.PlayOneShot(errorSound);
         }
         sequenceCoroutine = null;
     }
