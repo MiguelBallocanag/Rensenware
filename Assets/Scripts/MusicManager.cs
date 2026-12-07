@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
@@ -24,6 +23,21 @@ public class MusicManager : MonoBehaviour
     private AudioSource audioSource;
     private int selectedTrackIndex = 0;
 
+    //remembers the song manually selected by the player
+    private int manuallySelectedTrackIndex = -1;
+
+    //only the first challenge uses the configured start time
+    private bool firstChallengeStart = true;
+
+    //tracks whether the challenge playlist is active
+    private bool challengePlaylistActive = false;
+    private bool currentTrackHasPlayed = false;
+
+    public int CurrentChallengeTrackIndex => selectedTrackIndex;
+
+    public int ChallengeTrackCount =>
+        challengeTracks == null ? 0 : challengeTracks.Length;
+
     private void Awake()
     {
         audioSource = GetComponent<AudioSource>();
@@ -33,7 +47,64 @@ public class MusicManager : MonoBehaviour
         audioSource.ignoreListenerPause = false;
     }
 
-    // Plays the currently selected breakcore song.
+    private void Update()
+    {
+        if (!challengePlaylistActive ||
+            challengeTracks == null ||
+            challengeTracks.Length == 0)
+        {
+            return;
+        }
+
+        //dont advance tracks while the game is paused
+        if (Time.timeScale == 0f || AudioListener.pause)
+        {
+            return;
+        }
+
+        if (audioSource.isPlaying)
+        {
+            currentTrackHasPlayed = true;
+            return;
+        }
+
+        //wait until the current song has actually played
+        if (!currentTrackHasPlayed)
+        {
+            return;
+        }
+
+        //move to the next song and loop through the playlist
+        selectedTrackIndex =
+            (selectedTrackIndex + 1) % challengeTracks.Length;
+
+        StartSelectedChallengeTrack(0f);
+    }
+
+    //gets the song name for the pause menu dropdown
+    public string GetChallengeTrackName(int trackIndex)
+    {
+        if (trackIndex < 0 || trackIndex >= ChallengeTrackCount)
+        {
+            return "Unknown Track";
+        }
+
+        MusicTrack track = challengeTracks[trackIndex];
+
+        if (track == null || track.clip == null)
+        {
+            return "Track " + (trackIndex + 1) + " (Unassigned)";
+        }
+
+        if (!string.IsNullOrEmpty(track.trackName))
+        {
+            return track.trackName;
+        }
+
+        return track.clip.name;
+    }
+
+    //plays the currently selected breakcore song
     public void PlayChallengeMusic()
     {
         if (challengeTracks == null ||
@@ -42,49 +113,128 @@ public class MusicManager : MonoBehaviour
             return;
         }
 
-        MusicTrack track = challengeTracks[selectedTrackIndex];
+        selectedTrackIndex = Mathf.Clamp(
+            selectedTrackIndex,
+            0,
+            challengeTracks.Length - 1
+        );
 
-        if (track == null)
+        float startTime = 0f;
+
+        //skip the intro only on the first challenge
+        if (firstChallengeStart &&
+            challengeTracks[selectedTrackIndex] != null)
         {
+            startTime =
+                challengeTracks[selectedTrackIndex].startTime;
+        }
+
+        firstChallengeStart = false;
+
+        StartSelectedChallengeTrack(startTime);
+    }
+
+    //plays a song without looping the individual audio clip
+    private void StartSelectedChallengeTrack(float startTime)
+    {
+        if (challengeTracks == null ||
+            challengeTracks.Length == 0)
+        {
+            StopMusic();
             return;
         }
 
-        PlayTrack(track.clip, track.startTime, true);
+        //skip any tracks with missing audio clips
+        for (int i = 0; i < challengeTracks.Length; i++)
+        {
+            int index =
+                (selectedTrackIndex + i) % challengeTracks.Length;
+
+            MusicTrack track = challengeTracks[index];
+
+            if (track == null || track.clip == null)
+            {
+                continue;
+            }
+
+            selectedTrackIndex = index;
+
+            float actualStartTime =
+                i == 0 ? startTime : 0f;
+
+            PlayTrack(track.clip, actualStartTime, false);
+
+            challengePlaylistActive = true;
+            currentTrackHasPlayed = false;
+
+            Debug.Log("Now playing: " + track.trackName);
+
+            return;
+        }
+
+        StopMusic();
+        Debug.LogWarning("No valid challenge tracks assigned.");
     }
 
-    // Stops challenge music and plays game over audio.
+    //restarts the playlist from the chosen song or track 1
+    public void RestartChallengePlaylist()
+    {
+        firstChallengeStart = false;
+
+        selectedTrackIndex = manuallySelectedTrackIndex >= 0
+            ? manuallySelectedTrackIndex
+            : 0;
+
+        StartSelectedChallengeTrack(0f);
+    }
+
+    //stops challenge music and plays game over audio
     public void PlayGameOverMusic()
     {
+        challengePlaylistActive = false;
+        currentTrackHasPlayed = false;
+
         PlayTrack(gameOverSound, 0f, loopGameOverSound);
     }
 
-    // For the future desktop music player application.
+    //for the future desktop music player application
     public void PlayDesktopMusic(AudioClip clip)
     {
+        challengePlaylistActive = false;
+        currentTrackHasPlayed = false;
+
         PlayTrack(clip, 0f, true);
     }
 
-    // For the future pause menu song selection.
+    //selects a song and remembers it for Retry
     public void SelectChallengeTrack(int trackIndex)
     {
         if (challengeTracks == null ||
             trackIndex < 0 ||
-            trackIndex >= challengeTracks.Length)
+            trackIndex >= challengeTracks.Length ||
+            challengeTracks[trackIndex] == null ||
+            challengeTracks[trackIndex].clip == null)
         {
             return;
         }
 
+        manuallySelectedTrackIndex = trackIndex;
         selectedTrackIndex = trackIndex;
 
-        PlayChallengeMusic();
+        firstChallengeStart = false;
+
+        StartSelectedChallengeTrack(0f);
     }
 
     public void StopMusic()
     {
+        challengePlaylistActive = false;
+        currentTrackHasPlayed = false;
+
         audioSource.Stop();
     }
 
-    // Shared function used by all music types.
+    //shared function used by all music types
     private void PlayTrack(AudioClip clip,
                            float startTime,
                            bool loop)

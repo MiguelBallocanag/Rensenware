@@ -299,7 +299,7 @@ public class ShmupPlayerLifeController : MonoBehaviour
         Debug.Log("Rensenware: Challenge restarted.");
         if (musicManager != null)
         {
-            musicManager.PlayChallengeMusic();
+            musicManager.RestartChallengePlaylist();
         }
     }
 

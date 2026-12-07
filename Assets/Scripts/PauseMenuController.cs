@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.EventSystems;
 using TMPro;
+using System.Collections.Generic;
 
 [DefaultExecutionOrder(-100)]
 public class PauseMenuController : MonoBehaviour
@@ -31,6 +32,13 @@ public class PauseMenuController : MonoBehaviour
 
     [Header("Audio")]
     [SerializeField] private bool pauseAudio = true;
+
+    [Header("Music Selection")]
+    [SerializeField] private MusicManager musicManager;
+    [SerializeField] private TMP_Dropdown challengeTrackDropdown;
+
+    //stores the selected song until Resume is pressed
+    private int queuedChallengeTrackIndex = -1;
 
     public bool IsPaused { get; private set; }
 
@@ -65,29 +73,39 @@ public class PauseMenuController : MonoBehaviour
 
     private void Start()
     {
-        //dont reeze the game if required if any ui elements are missing
+        //dont freeze the game if required ui elements are missing
         if (pauseMenu == null || pauseWindow == null ||
             restartButton == null || tipsPanel == null ||
             optionsPanel == null || confirmationPanel == null ||
             tipHeading == null || tipDescription == null ||
             confirmationHeading == null || confirmationDescription == null)
         {
-            Debug.LogError("PauseMenuController: Assign all pause menu UI references.", this);
+            Debug.LogError(
+                "PauseMenuController: Assign all pause menu UI references.",
+                this
+            );
+
             if (pauseMenu != null)
                 pauseMenu.SetActive(false);
+
             enabled = false;
             return;
         }
 
+        //connect the dropdown to the music selection method
+        if (challengeTrackDropdown != null)
+        {
+            challengeTrackDropdown.onValueChanged.AddListener(QueueChallengeTrack);
+        }
+        
         pauseMenu.SetActive(false);
         ShowPanel(MenuPage.Tips);
     }
 
-    
     private void Update()
     {
         //pause menu is available only during shmup
-        if(challengeUI == null || !challengeUI.IsGameplayActive)
+        if (challengeUI == null || !challengeUI.IsGameplayActive)
         {
             if (IsPaused)
             {
@@ -97,12 +115,12 @@ public class PauseMenuController : MonoBehaviour
             return;
         }
 
-        if(!Input.GetKeyDown(KeyCode.Escape))
-        {   
-            return;           
+        if (!Input.GetKeyDown(KeyCode.Escape))
+        {
+            return;
         }
 
-        if(!IsPaused)
+        if (!IsPaused)
         {
             PauseGame();
         }
@@ -114,9 +132,7 @@ public class PauseMenuController : MonoBehaviour
         {
             ResumeGame();
         }
-        
-    }   
-
+    }
 
     public void PauseGame()
     {
@@ -125,21 +141,28 @@ public class PauseMenuController : MonoBehaviour
         {
             return;
         }
-            
 
         previousTimeScale = Time.timeScale;
         previousAudioPause = AudioListener.pause;
+
         IsPaused = true;
 
+        //clear any selection from a previous pause
+        queuedChallengeTrackIndex = -1;
+
         Time.timeScale = 0f;
+
         if (pauseAudio)
-        {    
+        {
             AudioListener.pause = true;
         }
+
         pauseWindow.anchoredPosition = Vector2.zero;
         restartButton.interactable = CanRestart();
+
         NextTip();
         ShowTips();
+
         pauseMenu.SetActive(true);
         ClearSelectedObject();
     }
@@ -153,14 +176,28 @@ public class PauseMenuController : MonoBehaviour
 
         IsPaused = false;
         pendingAction = PendingAction.None;
+
         pauseMenu.SetActive(false);
+
         RestoreTimeAndAudio();
+
+        //change music only if the player selected a song
+        if (queuedChallengeTrackIndex >= 0 && musicManager != null)
+        {
+            musicManager.SelectChallengeTrack(
+                queuedChallengeTrackIndex
+            );
+        }
+
+        queuedChallengeTrackIndex = -1;
+
         ClearSelectedObject();
     }
 
     private void ShowPanel(MenuPage page)
     {
         currentPage = page;
+
         tipsPanel.SetActive(page == MenuPage.Tips);
         optionsPanel.SetActive(page == MenuPage.Options);
         confirmationPanel.SetActive(page == MenuPage.Confirmation);
@@ -169,6 +206,7 @@ public class PauseMenuController : MonoBehaviour
     public void ShowTips()
     {
         pendingAction = PendingAction.None;
+
         ShowPanel(MenuPage.Tips);
         ClearSelectedObject();
     }
@@ -179,13 +217,76 @@ public class PauseMenuController : MonoBehaviour
             return;
 
         pendingAction = PendingAction.None;
+
         ShowPanel(MenuPage.Options);
+
+        //load challenge songs into the Audio tab
+        RefreshMusicDropdown();
+
         ClearSelectedObject();
+    }
+
+    //fills the dropdown with song names from MusicManager
+    private void RefreshMusicDropdown()
+    {
+        if (musicManager == null || challengeTrackDropdown == null)
+        {
+            return;
+        }
+
+        List<string> trackNames = new List<string>();
+
+        for (int i = 0; i < musicManager.ChallengeTrackCount; i++)
+        {
+            trackNames.Add(
+                musicManager.GetChallengeTrackName(i)
+            );
+        }
+
+        challengeTrackDropdown.ClearOptions();
+        challengeTrackDropdown.AddOptions(trackNames);
+
+        challengeTrackDropdown.interactable = trackNames.Count > 0;
+
+        if (trackNames.Count > 0)
+        {
+            //show queued song if one was selected
+            //otherwise show the currently playing song
+            int trackIndex = queuedChallengeTrackIndex >= 0
+                ? queuedChallengeTrackIndex
+                : musicManager.CurrentChallengeTrackIndex;
+
+            challengeTrackDropdown.SetValueWithoutNotify(
+                Mathf.Clamp(trackIndex, 0, trackNames.Count - 1)
+            );
+
+            challengeTrackDropdown.RefreshShownValue();
+        }
+    }
+
+    //remembers the song without playing it while paused
+    public void QueueChallengeTrack(int trackIndex)
+    {
+        if (!IsPaused || currentPage != MenuPage.Options)
+        {
+            return;
+        }
+
+        if (musicManager == null ||
+            trackIndex < 0 ||
+            trackIndex >= musicManager.ChallengeTrackCount)
+        {
+            return;
+        }
+
+        queuedChallengeTrackIndex = trackIndex;
     }
 
     public void NextTip()
     {
-        currentTipIndex = (currentTipIndex + 1) % tipDescriptions.Length;
+        currentTipIndex =
+            (currentTipIndex + 1) % tipDescriptions.Length;
+
         tipHeading.text = tipHeadings[currentTipIndex];
         tipDescription.text = tipDescriptions[currentTipIndex];
     }
@@ -195,10 +296,12 @@ public class PauseMenuController : MonoBehaviour
         if (!IsPaused || !CanRestart())
             return;
 
-        ShowConfirmation(PendingAction.Restart,
+        ShowConfirmation(
+            PendingAction.Restart,
             "Restart Challenge?",
             "Are you sure you want to restart?\n\n" +
-            "The challenge will restart from Wave 1. Progress from this attempt will be lost.");
+            "The challenge will restart from Wave 1. Progress from this attempt will be lost."
+        );
     }
 
     public void RequestLogOff()
@@ -206,10 +309,12 @@ public class PauseMenuController : MonoBehaviour
         if (!IsPaused)
             return;
 
-        ShowConfirmation(PendingAction.LogOff,
+        ShowConfirmation(
+            PendingAction.LogOff,
             "Log Off?",
             "Are you sure you want to log off?\n\n" +
-            "You will return to the login screen. Any unsaved progress will be lost.");
+            "You will return to the login screen. Any unsaved progress will be lost."
+        );
     }
 
     public void RequestQuit()
@@ -219,17 +324,24 @@ public class PauseMenuController : MonoBehaviour
             return;
         }
 
-        ShowConfirmation(PendingAction.Quit,
+        ShowConfirmation(
+            PendingAction.Quit,
             "Quit Game?",
             "Are you sure you want to quit Rensenware?\n\n" +
-            "Any unsaved progress will be lost.");
+            "Any unsaved progress will be lost."
+        );
     }
 
-    private void ShowConfirmation(PendingAction action, string heading, string description)
+    private void ShowConfirmation(
+        PendingAction action,
+        string heading,
+        string description)
     {
         pendingAction = action;
+
         confirmationHeading.text = heading;
         confirmationDescription.text = description;
+
         ShowPanel(MenuPage.Confirmation);
         ClearSelectedObject();
     }
@@ -248,9 +360,11 @@ public class PauseMenuController : MonoBehaviour
             case PendingAction.Restart:
                 RestartChallenge();
                 break;
+
             case PendingAction.LogOff:
                 LogOff();
                 break;
+
             case PendingAction.Quit:
                 QuitGame();
                 break;
@@ -267,7 +381,10 @@ public class PauseMenuController : MonoBehaviour
 
     private bool CanRestart()
     {
-        return challengeUI != null && challengeUI.IsGameplayActive && playerLife != null && playerLife.gameObject.activeInHierarchy;
+        return challengeUI != null &&
+            challengeUI.IsGameplayActive &&
+            playerLife != null &&
+            playerLife.gameObject.activeInHierarchy;
     }
 
     private void RestartChallenge()
@@ -277,23 +394,35 @@ public class PauseMenuController : MonoBehaviour
             ShowTips();
             return;
         }
+
+        //dont apply a queued song after restarting
+        queuedChallengeTrackIndex = -1;
+
         playerLife.RestartChallenge();
         ResumeGame();
     }
 
     private void LogOff()
     {
+        queuedChallengeTrackIndex = -1;
+
         ResumeGame();
+
         Time.timeScale = 1f;
         AudioListener.pause = false;
+
         SceneManager.LoadScene("TitleScreen");
     }
 
     private void QuitGame()
     {
+        queuedChallengeTrackIndex = -1;
+
         ResumeGame();
+
         Time.timeScale = 1f;
         AudioListener.pause = false;
+
         Debug.Log("Quitting Rensenware...");
         Application.Quit();
     }
@@ -301,14 +430,19 @@ public class PauseMenuController : MonoBehaviour
     private void ClearSelectedObject()
     {
         if (EventSystem.current != null)
+        {
             EventSystem.current.SetSelectedGameObject(null);
+        }
     }
 
     private void RestoreTimeAndAudio()
     {
         Time.timeScale = previousTimeScale;
+
         if (pauseAudio)
+        {
             AudioListener.pause = previousAudioPause;
+        }
     }
 
     private void OnDisable()
@@ -318,9 +452,13 @@ public class PauseMenuController : MonoBehaviour
 
         IsPaused = false;
         pendingAction = PendingAction.None;
+        queuedChallengeTrackIndex = -1;
+
         RestoreTimeAndAudio();
 
         if (pauseMenu != null)
+        {
             pauseMenu.SetActive(false);
+        }
     }
 }
