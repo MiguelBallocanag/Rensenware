@@ -14712,7 +14712,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1404288072177876524, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2236974592756846692, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
       propertyPath: m_SizeDelta.x
@@ -14850,6 +14850,10 @@ PrefabInstance:
       propertyPath: window
       value: 
       objectReference: {fileID: 1988053452}
+    - target: {fileID: 5570438734570264486, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
+      propertyPath: m_text
+      value: Rensenware - You Suck!
+      objectReference: {fileID: 0}
     - target: {fileID: 5825443681979998984, guid: c5eafcae810814a42aa0657677b2caa5, type: 3}
       propertyPath: m_SizeDelta.y
       value: 21.3847
