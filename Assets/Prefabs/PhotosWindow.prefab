@@ -209,7 +209,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
+      - m_Target: {fileID: 1686658573416736703, guid: 01d2f92f1be31ca4bb827a6dfa99daa7, type: 3}
         m_TargetAssemblyTypeName: DesktopManager, Rensenware.Runtime
         m_MethodName: ClosePhotos
         m_Mode: 1
