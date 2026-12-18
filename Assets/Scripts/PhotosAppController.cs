@@ -8,6 +8,7 @@ using SFB;
 using UnityEditor;
 #endif
 
+//monobehaviour allows for script to be attached to a GameObject in unity
 public class PhotosAppController : MonoBehaviour{
     private List<Texture2D> photos = new List<Texture2D>();
 
@@ -19,21 +20,26 @@ public class PhotosAppController : MonoBehaviour{
     public Image desktopWallpaper;
     public GameObject wallpaperConfirmationPanel;
     public TMP_Text statusText;
-
+//unit calls Start when component is active
     void Start(){
+        //load the built in photos and also create gallery
         InitializePhotosApp();
     }
     void Update(){
 
     }
+    //prepares photo app when it is first opened
+    
     public void InitializePhotosApp(){
         photos.Clear();
         LoadPhotos();
         CreateGalleryButtons();
         UpdateStatus("Photos application is now ready!");
     }
+    //loads all built in images from the photos under assets
     private void LoadPhotos(){
         Texture2D[] loadedPhotos = Resources.LoadAll<Texture2D>("Photos");
+    //goes through each loaded photo
         foreach(Texture2D photo in loadedPhotos){
             photos.Add(photo);
         }
@@ -62,6 +68,7 @@ public class PhotosAppController : MonoBehaviour{
             }
         }
     }
+    //runs when the user clicks a photo in the gallery and then saves the photo the user selected
     private void SelectPhoto(Texture2D photo, GameObject photoButton){
         selectedPhoto = photo;
 
@@ -85,28 +92,32 @@ public class PhotosAppController : MonoBehaviour{
         }
         UpdateStatus("Selected: " + photo.name);
     }
+    //changes the message displayed at the bottom of the photos app
     private void UpdateStatus(string message){
         if(statusText != null){
             statusText.text = message;
         }
     }
+    //this function is called when the user clicks the Apply wallpaper button
     public void ApplyWallpaper(){
         if(selectedPhoto == null){
             UpdateStatus ("Please select a photo.");
             return; 
         }
+        //checks whether the confirmation popup exists
         if (wallpaperConfirmationPanel != null){
             wallpaperConfirmationPanel.SetActive(true);
         }else{
             UpdateStatus("The confirmation panel is not found!!");
         }
     }
+    //runs when the user clicks confirm when prompted
     public void ConfirmWallpaper(){
         if(selectedPhoto == null){
             UpdateStatus("Please make sure to choose a photo first");
             return;
         }
-    
+    //check whether the desktop wallpaper exists
         if (desktopWallpaper != null){
             Sprite wallpaperSprite = Sprite.Create(selectedPhoto, new Rect(0,0, selectedPhoto.width, 
             selectedPhoto.height), new Vector2(0.5f, 0.5f));
@@ -120,12 +131,14 @@ public class PhotosAppController : MonoBehaviour{
             UpdateStatus("Desktop wallpaper not found; unsuccessful");
         }
     }
+    //this runs the user clicks cancel when prompted
     public void CancelWallpaper(){
         if (wallpaperConfirmationPanel != null){
             wallpaperConfirmationPanel.SetActive(false);
         }
         UpdateStatus("Wallpaper change cancelled!");
     }
+    //this function allows the user to browse and upload an image if they want to
     public void UploadPhotos(){
         string path ="";
         #if UNITY_EDITOR
@@ -139,7 +152,7 @@ public class PhotosAppController : MonoBehaviour{
             path = paths[0];
         } 
         #endif
-
+//checks that the user actually selected file
         if(!string.IsNullOrEmpty(path)){
             byte[] imageData = File.ReadAllBytes(path);
             Texture2D uploadedPhoto = new Texture2D (2,2);
@@ -162,6 +175,7 @@ public class PhotosAppController : MonoBehaviour{
             }
         }
     }
+    //creates a new gallery for the uploaded photo from the user
     private void CreatePhotoButton(Texture2D photo){
         GameObject photoButton = Instantiate(photoButtonPrefab, galleryArea);
         photoButton.name = photo.name;
